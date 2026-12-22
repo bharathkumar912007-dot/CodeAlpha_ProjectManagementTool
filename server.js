@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
@@ -18,6 +18,14 @@ const JWT_SECRET = process.env.JWT_SECRET || 'dev-boardflow-secret-change-in-pro
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'), (err) => {
+    if (err) {
+      res.status(404).json({ error: 'Frontend public/index.html not found' });
+    }
+  });
+});
 
 function broadcast(event, payload) {
   const msg = JSON.stringify({ event, payload });
