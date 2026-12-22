@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BoardFlow — Project Management</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --card: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-text: #082f49;
+        --border: #475569;
+        --danger: #f87171;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 24px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; }
+      .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+      button, input, select, textarea {
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        padding: 8px 12px;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      button {
+        background: var(--accent);
+        color: var(--accent-text);
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 24px auto;
+        padding: 0 20px;
+        display: grid;
+        gap: 20px;
+      }
+
+      .auth-box {
+        max-width: 420px;
+        margin: 48px auto;
+        background: var(--panel);
+        padding: 24px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        display: grid;
+        gap: 12px;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 860px) {
+        .workspace { grid-template-columns: 1fr; }
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+
+      .project-item {
+        padding: 10px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        margin-bottom: 8px;
+        background: rgba(15, 23, 42, 0.55);
+      }
+
+      .project-item.active {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.12);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(220px, 1fr));
+        gap: 14px;
+        margin-top: 16px;
+      }
+
+      @media (max-width: 980px) {
+        .board { grid-template-columns: 1fr; }
+      }
+
+      .column {
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        min-height: 240px;
+      }
+
+      .column h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); }
+
+      .task-card {
+        background: var(--card);
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .muted { color: var(--muted); font-size: 0.85rem; }
+      .error { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
+      .comments { display: grid; gap: 4px; font-size: 0.82rem; color: #e2e8f0; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">BoardFlow</div>
+      <div id="userBar" class="row hidden">
+        <span id="userLabel" class="muted"></span>
+        <button id="logoutBtn" class="secondary" type="button">Logout</button>
+      </div>
+    </header>
+
+    <section id="authSection" class="auth-box">
+      <h2 id="authTitle" style="margin: 0;">Login</h2>
+      <div class="row">
+        <button id="tabLogin" type="button">Login</button>
+        <button id="tabRegister" class="secondary" type="button">Register</button>
+      </div>
+      <form id="authForm" style="display: grid; gap: 10px;">
+        <input id="nameInput" type="text" placeholder="Full name" class="hidden" />
+        <input id="emailInput" type="email" placeholder="Email" required />
+        <input id="passwordInput" type="password" placeholder="Password" required />
+        <button type="submit">Continue</button>
+      </form>
+      <div id="authError" class="error"></div>
+    </section>
+
+    <main id="appSection" class="container hidden">
+      <div class="workspace">
+        <aside class="panel">
+          <h3 style="margin-top: 0;">Projects</h3>
+          <form id="projectForm" style="display: grid; gap: 8px; margin-bottom: 14px;">
+            <input id="projectName" type="text" placeholder="New project name" required />
+            <input id="projectDesc" type="text" placeholder="Description (optional)" />
+            <button type="submit">Create Project</button>
+          </form>
+          <div id="projectList"></div>
+        </aside>
+
+        <section class="panel">
+          <div class="row" style="justify-content: space-between;">
+            <div>
+              <h2 id="activeProjectTitle" style="margin: 0;">Select or create a project</h2>
+              <div id="activeProjectDesc" class="muted"></div>
+            </div>
+            <span id="wsStatus" class="muted">WS: connecting...</span>
+          </div>
+
+          <form id="taskForm" class="row hidden" style="margin-top: 14px;">
+            <input id="taskTitle" type="text" placeholder="New task title" required style="flex: 1;" />
+            <select id="taskAssignee">
+              <option value="">Unassigned</option>
+            </select>
+            <button type="submit">Add Task</button>
+          </form>
+
+          <div id="boardError" class="error"></div>
+
+          <div id="board" class="board hidden">
+            <div class="column">
+              <h3>To Do</h3>
+              <div id="col-todo"></div>
+            </div>
+            <div class="column">
+              <h3>In Progress</h3>
+              <div id="col-in_progress"></div>
+            </div>
+            <div class="column">
+              <h3>Done</h3>
+              <div id="col-done"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const TOKEN_KEY = 'boardflow_token';
+      const USER_KEY = 'boardflow_user';
+
+      let authMode = 'login';
+      let token = localStorage.getItem(TOKEN_KEY) || '';
+      let currentUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+      let users = [];
+      let projects = [];
+      let activeProjectId = null;
+      let ws = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function headers() {
+        return {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        $('authTitle').textContent = mode === 'login' ? 'Login' : 'Register';
+        $('nameInput').classList.toggle('hidden', mode === 'login');
+        $('tabLogin').classList.toggle('secondary', mode !== 'login');
+        $('tabRegister').classList.toggle('secondary', mode !== 'register');
+        $('authError').textContent = '';
+      }
+
+      function connectWs() {
+        if (ws) ws.close();
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}`);
+        ws.onopen = () => { $('wsStatus').textContent = 'WS: live'; };
+        ws.onclose = () => { $('wsStatus').textContent = 'WS: disconnected'; };
+        ws.onmessage = (event) => {
+          try {
+            const { event: type, payload } = JSON.parse(event.data);
+            if (type === 'project_created') loadProjects();
+            if (type === 'board_updated' && Number(payload?.projectId) === Number(activeProjectId)) {
+              loadTasks(activeProjectId);
+            }
+          } catch {}
+        };
+      }
+
+      async function loadUsers() {
+        const res = await fetch('/api/users', { headers: headers() });
+        if (!res.ok) return;
+        users = await res.json();
+        $('taskAssignee').innerHTML =
+          '<option value="">Unassigned</option>' +
+          users.map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+      }
+
+      async function loadProjects() {
+        const res = await fetch('/api/projects', { headers: headers() });
+        if (res.status === 401) return logout();
+        projects = await res.json();
+        renderProjects();
+        if (!activeProjectId && projects.length) {
+          selectProject(projects[0].id);
+        } else if (activeProjectId) {
+          const current = projects.find((p) => p.id === activeProjectId);
+          if (current) {
+            $('activeProjectTitle').textContent = current.name;
+            $('activeProjectDesc').textContent = current.description || '';
+          }
+        }
+      }
+
+      function renderProjects() {
+        $('projectList').innerHTML = projects.map((p) => `
+          <div class="project-item ${p.id === activeProjectId ? 'active' : ''}" data-id="${p.id}">
+            <div style="font-weight: 600;">${escapeHtml(p.name)}</div>
+            <div class="muted">Owner: ${escapeHtml(p.owner_name || '')}</div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.project-item').forEach((el) => {
+          el.addEventListener('click', () => selectProject(Number(el.dataset.id)));
+        });
+      }
+
+      async function selectProject(projectId) {
+        activeProjectId = projectId;
+        renderProjects();
+        const p = projects.find((item) => item.id === projectId);
+        $('activeProjectTitle').textContent = p ? p.name : 'Project';
+        $('activeProjectDesc').textContent = p?.description || '';
+        $('taskForm').classList.remove('hidden');
+        $('board').classList.remove('hidden');
+        await loadTasks(projectId);
+      }
+
+      async function loadTasks(projectId) {
+        $('boardError').textContent = '';
+        const res = await fetch(`/api/projects/${projectId}/tasks`, { headers: headers() });
+        if (!res.ok) {
+          $('boardError').textContent = 'Failed to load tasks';
+          return;
+        }
+        const tasks = await res.json();
+        renderBoard(tasks);
+      }
+
+      function renderBoard(tasks) {
+        const cols = { todo: '', in_progress: '', done: '' };
+        for (const t of tasks) {
+          const status = cols[t.status] !== undefined ? t.status : 'todo';
+          const commentsHtml = (t.comments || [])
+            .map((c) => `<div><strong>${escapeHtml(c.author_name)}:</strong> ${escapeHtml(c.body)}</div>`)
+            .join('');
+
+          cols[status] += `
+            <div class="task-card" data-task-id="${t.id}">
+              <div style="font-weight: 600;">${escapeHtml(t.title)}</div>
+              <div class="muted">Assignee: ${escapeHtml(t.assignee_name || 'Unassigned')}</div>
+              <div class="row">
+                <select class="status-select">
+                  <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>To Do</option>
+                  <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                  <option value="done" ${t.status === 'done' ? 'selected' : ''}>Done</option>
+                </select>
+              </div>
+              <div class="comments">${commentsHtml}</div>
+              <form class="comment-form row">
+                <input type="text" placeholder="Add comment..." required style="flex: 1; padding: 6px 8px;" />
+                <button type="submit" class="secondary" style="padding: 6px 10px;">Post</button>
+              </form>
+            </div>
+          `;
+        }
+
+        $('col-todo').innerHTML = cols.todo || '<div class="muted">No tasks</div>';
+        $('col-in_progress').innerHTML = cols.in_progress || '<div class="muted">No tasks</div>';
+        $('col-done').innerHTML = cols.done || '<div class="muted">No tasks</div>';
+
+        document.querySelectorAll('.status-select').forEach((sel) => {
+          sel.addEventListener('change', async (e) => {
+            const taskId = Number(e.target.closest('.task-card').dataset.taskId);
+            await fetch(`/api/tasks/${taskId}`, {
+              method: 'PATCH',
+              headers: headers(),
+              body: JSON.stringify({ status: e.target.value }),
+            });
+            loadTasks(activeProjectId);
+          });
+        });
+
+        document.querySelectorAll('.comment-form').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = form.querySelector('input');
+            const body = input.value.trim();
+            if (!body) return;
+            const taskId = Number(form.closest('.task-card').dataset.taskId);
+            const res = await fetch(`/api/tasks/${taskId}/comments`, {
+              method: 'POST',
+              headers: headers(),
+              body: JSON.stringify({ body }),
+            });
+            if (res.ok) {
+              input.value = '';
+              loadTasks(activeProjectId);
+            }
+          });
+        });
+      }
+
+      function showApp() {
+        $('authSection').classList.add('hidden');
+        $('appSection').classList.remove('hidden');
+        $('userBar').classList.remove('hidden');
+        $('userLabel').textContent = currentUser ? `${currentUser.name} (${currentUser.email})` : '';
+        connectWs();
+        loadUsers();
+        loadProjects();
+      }
+
+      function logout() {
+        token = '';
+        currentUser = null;
+        activeProjectId = null;
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        if (ws) ws.close();
+        $('appSection').classList.add('hidden');
+        $('userBar').classList.add('hidden');
+        $('authSection').classList.remove('hidden');
+      }
+
+      $('tabLogin').addEventListener('click', () => setAuthMode('login'));
+      $('tabRegister').addEventListener('click', () => setAuthMode('register'));
+      $('logoutBtn').addEventListener('click', logout);
+
+      $('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('authError').textContent = '';
+        const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+        const payload = {
+          email: $('emailInput').value.trim(),
+          password: $('passwordInput').value,
+        };
+        if (authMode === 'register') payload.name = $('nameInput').value.trim();
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          $('authError').textContent = data.error || 'Authentication failed';
+          return;
+        }
+        token = data.token;
+        currentUser = data.user;
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+        showApp();
+      });
+
+      $('projectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('projectName').value.trim();
+        const description = $('projectDesc').value.trim();
+        if (!name) return;
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ name, description }),
+        });
+        if (res.ok) {
+          const created = await res.json();
+          $('projectName').value = '';
+          $('projectDesc').value = '';
+          activeProjectId = created.id;
+          await loadProjects();
+          selectProject(created.id);
+        }
+      });
+
+      $('taskForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeProjectId) return;
+        const title = $('taskTitle').value.trim();
+        const assignee_id = $('taskAssignee').value || null;
+        if (!title) return;
+        const res = await fetch(`/api/projects/${activeProjectId}/tasks`, {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ title, assignee_id }),
+        });
+        if (res.ok) {
+          $('taskTitle').value = '';
+          loadTasks(activeProjectId);
+        }
+      });
+
+      if (token && currentUser) {
+        showApp();
+      } else {
+        setAuthMode('login');
+      }
+    </script>
+  </body>
+</html>
